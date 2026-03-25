@@ -6,16 +6,34 @@ This MVP listens to a Telegram bot webhook, transcribes voice, generates post co
 
 1. Create a virtualenv and install dependencies:
    ```bash
-   cd /Users/pavel/projects/LinkedIn/backend
-   python -m venv .venv
+   cd backend
+   python3 -m venv .venv
    source .venv/bin/activate
-   pip install -r requirements.txt
+   python -m pip install -r requirements.txt
    ```
 2. Copy `backend/env.sample` to `backend/.env` and fill in the values.
 3. Run the app:
    ```bash
+   cd backend
+   source .venv/bin/activate
    uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
    ```
+
+## Production Shape
+
+The app is designed to run on a VPS behind Nginx with HTTPS enabled:
+
+- FastAPI serves the backend on port `8000`
+- Nginx proxies public HTTPS traffic to FastAPI
+- Telegram sends updates to `POST /telegram/webhook`
+- systemd keeps `uvicorn` running 24/7
+- SQLite stores format choice, pending posts, uploaded images, and conversation state
+
+Main endpoints:
+
+- `GET /health`
+- `GET /linkedin/callback`
+- `POST /telegram/webhook`
 
 ## Telegram
 - Set your bot webhook to `POST /telegram/webhook`.
@@ -61,15 +79,43 @@ flowchart TD
 
 ## Image Generation (Optional)
 - Set `FAL_API_KEY` for AI image generation.
-- Optional: `FAL_IMAGE_MODEL` (default `fal-ai/fast-sdxl`).
+- Optional: `FAL_IMAGE_MODEL` (default `fal-ai/gpt-image-1.5`).
 
 ## Creatomate Templates
-The code expects these element names in your templates:
+The code expects exact element names in your templates.
 
-Carousel template (used for each slide):
-- Heading (text)
-- Subheading (text)
-- Main-Image (image) optional; leave a default image in the template or set `CREATOMATE_DEFAULT_IMAGE_URL`.
+Expert carousel templates:
+
+- Slide 1:
+  - `Main-Image`
+  - `Heading`
+  - `Subheading`
+- Slide 2:
+  - `Side-Image`
+  - `Main-Heading`
+  - `First-Subheading`
+  - `First-thesis`
+  - `Second-Subheading`
+  - `Second-thesis`
+  - `Third-Subheading`
+  - `Third-thesis`
+- Slide 3:
+  - `Heading`
+  - `Number`
+- Slide 4:
+  - `Main-Heading`
+  - `First-Subheading`
+  - `First-thesis`
+  - `Second-Subheading`
+  - `Second-thesis`
+  - `Third-Subheading`
+  - `Third-thesis`
+- Slide 5:
+  - `Background-Image`
+  - `Main-Heading`
+  - `Main-Conclution`
+  - `Secind-Conclution`
+  - `Third-Conclution`
 
 You can set (1:1 templates):
 - `CREATOMATE_CAROUSEL_TEMPLATE_ID` to reuse the same template for all 5 slides, or
@@ -79,16 +125,44 @@ For 3:4 Expert carousel templates:
 - `CREATOMATE_CAROUSEL_TEMPLATE_ID_3X4` (single template) or
 - `CREATOMATE_CAROUSEL_TEMPLATE_IDS_3X4` (comma-separated list of 5 template IDs).
 
-Simple template (`CREATOMATE_SIMPLE_TEMPLATE_ID`):
-- Headline, Key-Points, Takeaway
+Personal template (`CREATOMATE_SIMPLE_TEMPLATE_ID` or `CREATOMATE_SIMPLE_TEMPLATE_ID_3X4`):
+- `Background`
+- `Text-of-paragraph`
 
-Personal 3:4 template:
-- `CREATOMATE_SIMPLE_TEMPLATE_ID_3X4`
+Notes:
+- `README.md` in older revisions referenced `Headline`, `Key-Points`, and `Takeaway`, but the current rendering code uses `Background` and `Text-of-paragraph`.
+- Slide 5 field names `Main-Conclution` and `Secind-Conclution` are intentionally spelled that way because that is what the current code sends to Creatomate.
+
+## Environment
+
+See `backend/env.sample` for the full list.
+
+Required in most deployments:
+
+- Telegram:
+  - `TELEGRAM_BOT_TOKEN`
+  - `TELEGRAM_WEBHOOK_URL`
+- OpenAI:
+  - `OPENAI_API_KEY`
+- Creatomate:
+  - `CREATOMATE_API_KEY`
+  - at least one valid Expert template ID
+  - at least one valid Personal template ID
+- LinkedIn:
+  - `LINKEDIN_ACCESS_TOKEN`
+  - `LINKEDIN_MEMBER_URN`
+
+Optional:
+
+- `FIRECRAWL_API_KEY` for URL scraping
+- `FAL_API_KEY` for AI image generation
+- `TELEGRAM_ALLOWED_IDS` / `TELEGRAM_ALLOWED_USERNAMES` to restrict who can use the bot
 
 ## LinkedIn
-- Set `LINKEDIN_ACCESS_TOKEN` and `LINKEDIN_MEMBER_URN` in `.env`.
+- Set `LINKEDIN_ACCESS_TOKEN`, `LINKEDIN_MEMBER_URN`, and `LINKEDIN_REST_VERSION` in `.env`.
 - Publishing uses LinkedIn REST Posts + Documents API (PDF document uploads).
 - Both Expert and Personal formats publish as PDFs.
+- LinkedIn OAuth helper env vars are also available in `backend/env.sample`: `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, and `LINKEDIN_REDIRECT_URL`.
 
 ## Notes
 - Expert carousel: max 5 images (album or single).

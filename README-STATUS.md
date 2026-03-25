@@ -8,12 +8,15 @@
 - Service runs 24/7 on the VPS via systemd.
 - URLs can be expanded with Firecrawl before generation (optional).
 - Preview includes a "Download PDF" button (LinkedIn carousel upload).
+- LinkedIn publishing works through the REST Documents API plus REST Posts API when `LINKEDIN_ACCESS_TOKEN` and `LINKEDIN_MEMBER_URN` are configured.
+- Expert flow can optionally generate 3 AI images via FAL when no images are uploaded.
+- Personal and Expert flows both publish as PDF documents.
 
 ## What Is Still Not Done (Next Stage)
-- Configure LinkedIn OAuth + publishing (access token + member URN).
 - Optional: add Creatomate webhook to avoid polling.
 - Optional: split production vs. staging configs.
 - Optional: tune Firecrawl parsing rules (if needed).
+- Optional: add token refresh or a more explicit LinkedIn token renewal flow.
 
 ## How The System Runs (VPS)
 The service runs on the VPS 24/7:
@@ -37,7 +40,7 @@ No ngrok is needed anymore.
 3) Test the app:
    - Send `/format` in Telegram (choose Carousel)
    - Send a short text or voice
-   - You should receive 5 images + post text
+   - You should receive rendered slides + post text + publish/download actions
 
 ## How The Bot Remembers Format
 - The bot remembers your last chosen format in SQLite.
@@ -65,5 +68,4 @@ Then I’ll update the mapping so:
 - Slide 3 uses big number template
 - Slide 4 uses insight template
 - Slide 5 uses conclusion template
-
 

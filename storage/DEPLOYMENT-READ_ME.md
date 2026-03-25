@@ -7,12 +7,12 @@ This file summarizes the deployment process, common errors we saw, why they happ
 1) Push code from your Mac:
    - `git add .`
    - `git commit -m "..."` (only when changes exist)
-   - `git push vps main`
+   - `git push origin main`
 2) On the VPS, update code:
    - `cd /root/LinkedIn`
    - `git pull origin main`
 3) Ensure `.env` exists on VPS:
-   - `cp env.sample .env`
+   - `cp backend/env.sample backend/.env`
    - Fill in all keys and template IDs
 4) Ensure venv exists:
    - `cd /root/LinkedIn/backend`
@@ -30,7 +30,7 @@ This file summarizes the deployment process, common errors we saw, why they happ
 ### 1) `ImportError: cannot import name 'send_image_file'`
 **Cause:** VPS code was outdated because `git pull` failed or nothing was pushed.
 **Fix:**
-- On Mac: `git status` → commit + push.
+- On Mac: `git status` → commit + push to the repo that the VPS pulls from.
 - On VPS: `git pull origin main`.
 - If still missing: re-clone repository.
 
@@ -46,6 +46,7 @@ This file summarizes the deployment process, common errors we saw, why they happ
 **Cause:** `.venv` and `data.db` were tracked in git.
 **Fix:**
 - Add to `.gitignore`:
+  - `backend/.venv/`
   - `.venv/`
   - `backend/app/data.db`
 - Remove from git tracking on Mac:
@@ -70,6 +71,7 @@ This file summarizes the deployment process, common errors we saw, why they happ
 - Always recreate `.env` on VPS after a fresh clone.
 - Always run `pip install -r requirements.txt` on VPS after updates.
 - Use `git status` on Mac before pushing.
+- Keep `LINKEDIN_ACCESS_TOKEN`, `LINKEDIN_MEMBER_URN`, and all required `CREATOMATE_*` variables in `backend/.env`.
 
 ## Recovery (Clean Re-deploy on VPS)
 If VPS state is broken:
@@ -92,5 +94,4 @@ If VPS state is broken:
 ## Service Health Commands
 - `systemctl status telegram-linkedin`
 - `journalctl -u telegram-linkedin -n 50 --no-pager`
-
 
